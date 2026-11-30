@@ -117,20 +117,41 @@ var pan=null,panMoved=false;
    older Android): translates touch and mouse input into the pointer
    events the handlers below already use. Inert where PointerEvent
    exists. A vertical swipe starting on the background yields to page
-   scroll; a touch on a node claims its gesture at once. */
+   scroll; a touch on a node claims its gesture at once. A second
+   finger turns the gesture into a pinch zoom around its midpoint. */
 (function(){
 if(window.PointerEvent)return;
 if(window.Element&&!Element.prototype.setPointerCapture){Element.prototype.setPointerCapture=function(){};Element.prototype.releasePointerCapture=function(){};}
 function fire(target,type,x,y,id){var ev=document.createEvent("Event");ev.initEvent(type,true,true);ev.clientX=x;ev.clientY=y;ev.pointerId=id;target.dispatchEvent(ev);}
 function isNode(t){while(t&&t!==svg){if(t.getAttribute&&(" "+(t.getAttribute("class")||"")+" ").indexOf(" node ")>=0)return true;t=t.parentNode;}return false;}
-var track=null;
+var track=null,pinch=null,pts={};
+function svgPt(cx,cy){var r=svg.getBoundingClientRect();return {x:VB.x+(cx-r.left)*VB.w/r.width,y:VB.y+(cy-r.top)*vbH()/r.height};}
 document.addEventListener("touchstart",function(e){
- if(track)return;var t=e.changedTouches[0];if(!t||!svg.contains(t.target))return;
+ var i,t;
+ for(i=0;i<e.changedTouches.length;i++){t=e.changedTouches[i];if(svg.contains(t.target))pts[t.identifier]={x:t.clientX,y:t.clientY};}
+ if(pinch)return;
+ if(track){
+  var ids=Object.keys(pts);if(ids.length<2)return;
+  var a=pts[ids[0]],b=pts[ids[1]],last=pts[track.id]||track;
+  if(track.claimed)fire(track.target,"pointerup",last.x,last.y,track.id);
+  var mid=svgPt((a.x+b.x)/2,(a.y+b.y)/2);
+  pinch={d0:Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))||1,cx:mid.x,cy:mid.y,vb:{x:VB.x,y:VB.y,w:VB.w}};
+  e.preventDefault();return;
+ }
+ t=e.changedTouches[0];if(!t||!svg.contains(t.target))return;
  track={id:t.identifier,target:t.target,x:t.clientX,y:t.clientY,claimed:false};
  if(isNode(t.target)){e.preventDefault();fire(t.target,"pointerdown",t.clientX,t.clientY,t.identifier);track.claimed=true;}
 },{passive:false});
 document.addEventListener("touchmove",function(e){
- if(!track)return;var t=null,i;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
+ var i,t;
+ for(i=0;i<e.changedTouches.length;i++){t=e.changedTouches[i];if(pts[t.identifier]){pts[t.identifier].x=t.clientX;pts[t.identifier].y=t.clientY;}}
+ if(pinch){
+  var ids=Object.keys(pts);if(ids.length<2)return;
+  var a=pts[ids[0]],b=pts[ids[1]],d=Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))||1;
+  VB.x=pinch.vb.x;VB.y=pinch.vb.y;VB.w=pinch.vb.w;zoomAt(pinch.cx,pinch.cy,pinch.d0/d);
+  e.preventDefault();return;
+ }
+ if(!track)return;t=null;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
  if(!t)return;
  if(!track.claimed){
   var dx=t.clientX-track.x,dy=t.clientY-track.y;
@@ -141,7 +162,9 @@ document.addEventListener("touchmove",function(e){
  e.preventDefault();fire(track.target,"pointermove",t.clientX,t.clientY,track.id);
 },{passive:false});
 function tend(e){
- if(!track)return;var t=null,i;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
+ var i;for(i=0;i<e.changedTouches.length;i++)delete pts[e.changedTouches[i].identifier];
+ if(pinch){if(Object.keys(pts).length<2){pinch=null;track=null;}return;}
+ if(!track)return;var t=null;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
  if(!t)return;
  if(!track.claimed)fire(track.target,"pointerdown",t.clientX,t.clientY,track.id);
  fire(track.target,"pointerup",t.clientX,t.clientY,track.id);track=null;
