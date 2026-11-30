@@ -45,6 +45,12 @@
 .cg2-ev.now{opacity:1;background:var(--hatch-widget-surface-muted);outline:1px solid var(--hatch-widget-accent)}
 .cg2-toggle{display:block;margin-top:8px;font-size:12.5px;color:var(--hatch-widget-muted)}
 .cg2-note{font-size:11.5px;color:var(--hatch-widget-muted);margin-top:6px}
+
+.cg2-stage{position:relative}
+#cg2Svg{touch-action:none}
+.cg2-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px;z-index:5}
+.cg2-zoom button{font:inherit;width:28px;height:28px;line-height:1;padding:0;border:1px solid var(--hatch-widget-border,#8886);border-radius:6px;background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,inherit);cursor:pointer}
+.cg2-zoom button:disabled{opacity:.35;cursor:default}
 </style>
 <div class="cg2-wrap">
   <div class="cg2-bar">
@@ -63,7 +69,7 @@
     <span><span class="cg2-line cron"></span>定期配信</span>
     <span><span class="cg2-line rel"></span>関連</span>
   </div>
-  <svg id="cg2Svg" viewBox="0 0 720 470" role="img" aria-label="チャットの関係グラフ（タイムライン連動）">
+  <div class="cg2-stage"><svg id="cg2Svg" viewBox="0 0 720 470" role="img" aria-label="チャットの関係グラフ（タイムライン連動）">
     <defs>
       <marker id="cg2ArrV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"></path></marker>
       <marker id="cg2ArrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"></path></marker>
@@ -71,7 +77,7 @@
     <g id="cg2Edges"></g>
     <g id="cg2Halo"></g>
     <g id="cg2Nodes"></g>
-  </svg>
+  </svg><div class="cg2-zoom"><button type="button" id="cg2ZoomIn" aria-label="拡大">+</button><button type="button" id="cg2ZoomOut" aria-label="縮小">−</button></div></div>
   <div class="cg2-detail" id="cg2Detail"><p class="hint">スライダーを動かすと、その日までに生まれていたチャットだけが残ります。ノードをタップで詳細、ドラッグで移動。</p></div>
   <div class="cg2-feed"><h5>HISTORIC TIMELINE</h5><div id="cg2Feed"></div></div>
   <label class="cg2-toggle"><input type="checkbox" id="cg2Arch" checked> アーカイブ済みのチャットも表示する</label>
@@ -98,6 +104,17 @@ var TNAME={branch:"分岐",hov:"引継ぎ",cron:"定期配信",rel:"関連"};
 var NS="http://www.w3.org/2000/svg";
 var svg=document.getElementById("cg2Svg"),gE=document.getElementById("cg2Edges"),gN=document.getElementById("cg2Nodes"),gH=document.getElementById("cg2Halo");
 var W=720,H=470,byId={},deg={};
+
+var VB={x:0,y:0,w:W};
+function vbH(){return VB.w*H/W;}
+var zinB=document.getElementById("cg2ZoomIn"),zoutB=document.getElementById("cg2ZoomOut");
+function applyVB(){svg.setAttribute("viewBox",VB.x+" "+VB.y+" "+VB.w+" "+vbH());if(zinB){zinB.disabled=VB.w<=W/6+0.01;zoutB.disabled=VB.w>=W-0.01;}}
+function zoomAt(cx,cy,f){var nw=Math.min(W,Math.max(W/6,VB.w*f)),s=nw/VB.w;VB.x=cx-(cx-VB.x)*s;VB.y=cy-(cy-VB.y)*s;VB.w=nw;applyVB();}
+if(zinB){zinB.addEventListener("click",function(){zoomAt(VB.x+VB.w/2,VB.y+vbH()/2,0.8);});zoutB.addEventListener("click",function(){zoomAt(VB.x+VB.w/2,VB.y+vbH()/2,1.25);});}
+svg.addEventListener("wheel",function(ev){ev.preventDefault();var r=svg.getBoundingClientRect();zoomAt(VB.x+(ev.clientX-r.left)*VB.w/r.width,VB.y+(ev.clientY-r.top)*vbH()/r.height,ev.deltaY>0?1.12:0.89);},{passive:false});
+var pan=null,panMoved=false;
+svg.addEventListener("pointerdown",function(ev){if(drag)return;pan={x:ev.clientX,y:ev.clientY,vx:VB.x,vy:VB.y};panMoved=false;});
+applyVB();
 NODES.forEach(function(n,i){var ang=i/Math.max(1,NODES.length)*Math.PI*2;n.x=W/2+Math.cos(ang)*195;n.y=H/2+Math.sin(ang)*150;n.vx=0;n.vy=0;byId[n.id]=n;deg[n.id]=0;});
 EDGES.forEach(function(e){deg[e.a]++;deg[e.b]++;e.na=byId[e.a];e.nb=byId[e.b];});
 function R(n){return 13+Math.min(10,deg[n.id]*1.4);}
@@ -115,9 +132,9 @@ function step(){frame++;
  NODES.forEach(function(n){n.vx+=(W/2-n.x)*0.008;n.vy+=(H/2-n.y)*0.008;n.vx*=0.82;n.vy*=0.82;if(n!==drag){n.x+=n.vx;n.y+=n.vy;}n.x=Math.max(46,Math.min(W-46,n.x));n.y=Math.max(30,Math.min(H-42,n.y));});
  render();if(frame<110)requestAnimationFrame(step);}
 requestAnimationFrame(step);
-svg.addEventListener("pointermove",function(ev){if(!drag)return;var r=svg.getBoundingClientRect();drag.x=(ev.clientX-r.left)*W/r.width;drag.y=(ev.clientY-r.top)*H/r.height;render();});
-svg.addEventListener("pointerup",function(){drag=null;});
-svg.addEventListener("click",function(){select(null);});
+svg.addEventListener("pointermove",function(ev){var r=svg.getBoundingClientRect();if(drag){drag.x=VB.x+(ev.clientX-r.left)*VB.w/r.width;drag.y=VB.y+(ev.clientY-r.top)*vbH()/r.height;render();return;}if(pan){if(Math.abs(ev.clientX-pan.x)+Math.abs(ev.clientY-pan.y)>4)panMoved=true;VB.x=pan.vx-(ev.clientX-pan.x)*VB.w/r.width;VB.y=pan.vy-(ev.clientY-pan.y)*vbH()/r.height;applyVB();}});
+svg.addEventListener("pointerup",function(){drag=null;pan=null;});
+svg.addEventListener("click",function(){if(panMoved){panMoved=false;return;}select(null);});
 var LAST=DATES.length-1,cur=LAST,showArch=true;
 var dateEl=document.getElementById("cg2Date"),countEl=document.getElementById("cg2Count"),slider=document.getElementById("cg2Slider"),feed=document.getElementById("cg2Feed");
 slider.max=LAST;slider.value=LAST;
