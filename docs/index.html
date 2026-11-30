@@ -5,15 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>chat-map — one JSON in, graph / cards / tree out</title>
 <style>
-:root{color-scheme:light dark;
---color-gray:oklch(65% 0.01 286);
---color-gray100:color-mix(in srgb, white 80%, var(--color-gray));
---color-gray980:color-mix(in srgb, black 95%, var(--color-gray));
---color-bg:light-dark(#f7f7f8,#151516);
---color-fg:light-dark(var(--color-gray980),var(--color-gray100));
---color-fg3:var(--color-gray);
---color-line:color-mix(in srgb, var(--color-fg) 22%, transparent);
---color-line-soft:color-mix(in srgb, var(--color-fg) 13%, transparent);
+:root{
+--color-gray:#8e8e95;
+--color-gray100:#e8e8ea;
+--color-gray980:#070708;
+--color-bg:#f7f7f8;
+--color-fg:#070708;
+--color-fg3:#8e8e95;
+--color-line:rgba(7,7,8,.22);
+--color-line-soft:rgba(7,7,8,.13);}
+@media (prefers-color-scheme:dark){:root{
+--color-bg:#151516;
+--color-fg:#e8e8ea;
+--color-line:rgba(232,232,234,.22);
+--color-line-soft:rgba(232,232,234,.13);}}
 --hl:#ffff00;
 --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Monaco,"Cascadia Mono",Consolas,"Liberation Mono","Hiragino Kaku Gothic ProN",monospace}
 *{box-sizing:border-box}

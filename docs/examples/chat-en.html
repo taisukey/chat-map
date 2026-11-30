@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>chat-map v2.2 capture</title>
-<style>:root{--hatch-widget-bg:#ffffff;--hatch-widget-surface:#f4f4f6;--hatch-widget-surface-muted:#ececf0;--hatch-widget-text:#17171c;--hatch-widget-muted:#6d6d78;--hatch-widget-border:#e0e0e6;--hatch-widget-accent:#3b5bdb;--hatch-widget-on-accent:#ffffff;--hatch-widget-focus:#7aa2ff;--hatch-widget-shadow:0 1px 4px rgba(0,0,0,.08)}body{margin:0;padding:18px;background:#ffffff}</style><link rel="icon" type="image/svg+xml" href="../favicon.svg">
-</head><body>
+<style>:root{--hatch-widget-bg:#ffffff;--hatch-widget-surface:#f4f4f6;--hatch-widget-surface-muted:#ececf0;--hatch-widget-text:#17171c;--hatch-widget-muted:#6d6d78;--hatch-widget-border:#e0e0e6;--hatch-widget-accent:#3b5bdb;--hatch-widget-on-accent:#ffffff;--hatch-widget-focus:#7aa2ff;--hatch-widget-shadow:0 1px 4px rgba(0,0,0,.08)}body{margin:0;padding:18px;background:#ffffff}</style></head><body>
 <meta charset="utf-8">
 <style>
 .cg2-wrap{box-sizing:border-box;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:var(--hatch-widget-text);max-width:760px;margin:0 auto}
@@ -45,6 +44,12 @@
 .cg2-ev.now{opacity:1;background:var(--hatch-widget-surface-muted);outline:1px solid var(--hatch-widget-accent)}
 .cg2-toggle{display:block;margin-top:8px;font-size:12.5px;color:var(--hatch-widget-muted)}
 .cg2-note{font-size:11.5px;color:var(--hatch-widget-muted);margin-top:6px}
+
+.cg2-stage{position:relative}
+#cg2Svg{touch-action:none}
+.cg2-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px;z-index:5}
+.cg2-zoom button{font:inherit;width:28px;height:28px;line-height:1;padding:0;border:1px solid var(--hatch-widget-border,#8886);border-radius:6px;background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,inherit);cursor:pointer}
+.cg2-zoom button:disabled{opacity:.35;cursor:default}
 </style>
 <style>
 .cmc-wrap{box-sizing:border-box;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:var(--hatch-widget-text);max-width:760px;margin:0 auto}
@@ -122,6 +127,7 @@
 .cmt-node.sel,.cmc-card.cmc-hit{background:#ffff00;color:#17181a}
 .cmt-node .dt{color:var(--hatch-widget-muted);font-size:11.5px;margin-left:8px}
 .cmt-node.arch{opacity:.5}
+.cmt-node:focus-visible,.cmt-folder>summary:focus-visible{outline:2px solid var(--hatch-widget-accent,#2563eb);outline-offset:1px;border-radius:6px}
 .cmt-note{font-size:11.5px;color:var(--hatch-widget-muted);margin-top:8px}
 #cmxRoot.tone-mono{--hatch-widget-bg:#f7f7f8;--hatch-widget-surface:#ffffff;--hatch-widget-surface-muted:#ececef;--hatch-widget-text:#17181a;--hatch-widget-muted:#71717a;--hatch-widget-border:#d8d8de;--hatch-widget-accent:#17181a;--hatch-widget-on-accent:#ffffff;background:#f7f7f8}
 #cmxRoot.tone-mono .cg2-chip,#cmxRoot.tone-mono .cmc-chip{filter:grayscale(1)}
@@ -150,7 +156,7 @@
     <span><span class="cg2-line cron"></span>Recurring</span>
     <span><span class="cg2-line rel"></span>Related</span>
   </div>
-  <svg id="cg2Svg" viewBox="0 0 720 470" role="img" aria-label="Chat relationship graph (linked to the timeline)">
+  <div class="cg2-stage"><svg id="cg2Svg" viewBox="0 0 720 470" role="img" aria-label="Chat relationship graph (linked to the timeline)">
     <defs>
       <marker id="cg2ArrV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"></path></marker>
       <marker id="cg2ArrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"></path></marker>
@@ -158,7 +164,7 @@
     <g id="cg2Edges"></g>
     <g id="cg2Halo"></g>
     <g id="cg2Nodes"></g>
-  </svg>
+  </svg><div class="cg2-zoom"><button type="button" id="cg2ZoomIn" aria-label="Zoom in">+</button><button type="button" id="cg2ZoomOut" aria-label="Zoom out">−</button></div></div>
   <div class="cg2-detail" id="cmxNewPanel" style="display:none"></div>
   <div class="cg2-detail" id="cg2Detail" style="display:none"></div>
   <div class="cg2-feed"><h5>HISTORIC TIMELINE</h5><div id="cg2Feed"></div></div>
@@ -192,10 +198,61 @@ var COLORS={hub:"#d97706",env:"#3b82f6",mono:"#ef4444",ops:"#10b981"};
 var MONO={hub:"#232327",env:"#55565e",mono:"#8a8b91",ops:"#a7a7ad"};
 var CUR=COLORS;
 window.CM_applyTone=function(tone){CUR=(tone==="mono")?MONO:COLORS;NODES.forEach(function(n){if(n.cel)n.cel.setAttribute("fill",CUR[n.cluster]||"#888");});};
+var RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 var TNAME={branch:"Branch",hov:"Handover",cron:"Recurring",rel:"Related"};
 var NS="http://www.w3.org/2000/svg";
 var svg=document.getElementById("cg2Svg"),gE=document.getElementById("cg2Edges"),gN=document.getElementById("cg2Nodes"),gH=document.getElementById("cg2Halo");
 var W=720,H=470,byId={},deg={};
+
+var VB={x:0,y:0,w:W};
+function vbH(){return VB.w*H/W;}
+var zinB=document.getElementById("cg2ZoomIn"),zoutB=document.getElementById("cg2ZoomOut");
+function applyVB(){svg.setAttribute("viewBox",VB.x+" "+VB.y+" "+VB.w+" "+vbH());if(zinB){zinB.disabled=VB.w<=W/6+0.01;zoutB.disabled=VB.w>=W-0.01;}}
+function zoomAt(cx,cy,f){var nw=Math.min(W,Math.max(W/6,VB.w*f)),s=nw/VB.w;VB.x=cx-(cx-VB.x)*s;VB.y=cy-(cy-VB.y)*s;VB.w=nw;applyVB();}
+if(zinB){zinB.addEventListener("click",function(){zoomAt(VB.x+VB.w/2,VB.y+vbH()/2,0.8);});zoutB.addEventListener("click",function(){zoomAt(VB.x+VB.w/2,VB.y+vbH()/2,1.25);});}
+svg.addEventListener("wheel",function(ev){ev.preventDefault();var r=svg.getBoundingClientRect();zoomAt(VB.x+(ev.clientX-r.left)*VB.w/r.width,VB.y+(ev.clientY-r.top)*vbH()/r.height,ev.deltaY>0?1.12:0.89);},{passive:false});
+var pan=null,panMoved=false;
+/* Pointer Events bridge for browsers without them (Safari before iOS 13,
+   older Android): translates touch and mouse input into the pointer
+   events the handlers below already use. Inert where PointerEvent
+   exists. A vertical swipe starting on the background yields to page
+   scroll; a touch on a node claims its gesture at once. */
+(function(){
+if(window.PointerEvent)return;
+if(window.Element&&!Element.prototype.setPointerCapture){Element.prototype.setPointerCapture=function(){};Element.prototype.releasePointerCapture=function(){};}
+function fire(target,type,x,y,id){var ev=document.createEvent("Event");ev.initEvent(type,true,true);ev.clientX=x;ev.clientY=y;ev.pointerId=id;target.dispatchEvent(ev);}
+function isNode(t){while(t&&t!==svg){if(t.getAttribute&&(" "+(t.getAttribute("class")||"")+" ").indexOf(" node ")>=0)return true;t=t.parentNode;}return false;}
+var track=null;
+document.addEventListener("touchstart",function(e){
+ if(track)return;var t=e.changedTouches[0];if(!t||!svg.contains(t.target))return;
+ track={id:t.identifier,target:t.target,x:t.clientX,y:t.clientY,claimed:false};
+ if(isNode(t.target)){e.preventDefault();fire(t.target,"pointerdown",t.clientX,t.clientY,t.identifier);track.claimed=true;}
+},{passive:false});
+document.addEventListener("touchmove",function(e){
+ if(!track)return;var t=null,i;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
+ if(!t)return;
+ if(!track.claimed){
+  var dx=t.clientX-track.x,dy=t.clientY-track.y;
+  if(Math.abs(dx)+Math.abs(dy)<8)return;
+  if(Math.abs(dy)>Math.abs(dx)){track=null;return;}
+  track.claimed=true;fire(track.target,"pointerdown",track.x,track.y,track.id);
+ }
+ e.preventDefault();fire(track.target,"pointermove",t.clientX,t.clientY,track.id);
+},{passive:false});
+function tend(e){
+ if(!track)return;var t=null,i;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
+ if(!t)return;
+ if(!track.claimed)fire(track.target,"pointerdown",t.clientX,t.clientY,track.id);
+ fire(track.target,"pointerup",t.clientX,t.clientY,track.id);track=null;
+}
+document.addEventListener("touchend",tend);document.addEventListener("touchcancel",tend);
+var mtrack=null;
+document.addEventListener("mousedown",function(e){if(mtrack||!svg.contains(e.target))return;mtrack={target:e.target};fire(e.target,"pointerdown",e.clientX,e.clientY,"mouse");});
+document.addEventListener("mousemove",function(e){if(mtrack)fire(mtrack.target,"pointermove",e.clientX,e.clientY,"mouse");});
+document.addEventListener("mouseup",function(e){if(mtrack){fire(mtrack.target,"pointerup",e.clientX,e.clientY,"mouse");mtrack=null;}});
+})();
+svg.addEventListener("pointerdown",function(ev){if(drag)return;pan={x:ev.clientX,y:ev.clientY,vx:VB.x,vy:VB.y};panMoved=false;});
+applyVB();
 NODES.forEach(function(n,i){var ang=i/Math.max(1,NODES.length)*Math.PI*2;n.x=W/2+Math.cos(ang)*195;n.y=H/2+Math.sin(ang)*150;n.vx=0;n.vy=0;byId[n.id]=n;deg[n.id]=0;});
 EDGES.forEach(function(e){deg[e.a]++;deg[e.b]++;e.na=byId[e.a];e.nb=byId[e.b];});
 function R(n){return 13+Math.min(10,deg[n.id]*1.4);}
@@ -211,11 +268,11 @@ function step(){frame++;
  for(var i=0;i<NODES.length;i++)for(var j=i+1;j<NODES.length;j++){var a=NODES[i],b=NODES[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+0.01,d=Math.sqrt(d2),f=2600/d2;dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;}
  EDGES.forEach(function(e){var a=e.na,b=e.nb,dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)+0.01,rest=e.t==="rel"?140:112,f=(d-rest)*0.02;dx/=d;dy/=d;a.vx+=dx*f*d*0.05;a.vy+=dy*f*d*0.05;b.vx-=dx*f*d*0.05;b.vy-=dy*f*d*0.05;});
  NODES.forEach(function(n){n.vx+=(W/2-n.x)*0.008;n.vy+=(H/2-n.y)*0.008;n.vx*=0.82;n.vy*=0.82;if(n!==drag){n.x+=n.vx;n.y+=n.vy;}n.x=Math.max(46,Math.min(W-46,n.x));n.y=Math.max(30,Math.min(H-42,n.y));});
- render();if(frame<110)requestAnimationFrame(step);}
-requestAnimationFrame(step);
-svg.addEventListener("pointermove",function(ev){if(!drag)return;var r=svg.getBoundingClientRect();drag.x=(ev.clientX-r.left)*W/r.width;drag.y=(ev.clientY-r.top)*H/r.height;render();});
-svg.addEventListener("pointerup",function(){drag=null;});
-svg.addEventListener("click",function(){select(null);});
+ render();}
+if(RM){while(frame<110)step();}else{requestAnimationFrame(function loop(){step();if(frame<110)requestAnimationFrame(loop);});}
+svg.addEventListener("pointermove",function(ev){var r=svg.getBoundingClientRect();if(drag){drag.x=VB.x+(ev.clientX-r.left)*VB.w/r.width;drag.y=VB.y+(ev.clientY-r.top)*vbH()/r.height;render();return;}if(pan){if(Math.abs(ev.clientX-pan.x)+Math.abs(ev.clientY-pan.y)>4)panMoved=true;VB.x=pan.vx-(ev.clientX-pan.x)*VB.w/r.width;VB.y=pan.vy-(ev.clientY-pan.y)*vbH()/r.height;applyVB();}});
+svg.addEventListener("pointerup",function(){drag=null;pan=null;});
+svg.addEventListener("click",function(){if(panMoved){panMoved=false;return;}select(null);});
 var LAST=DATES.length-1,cur=LAST,showArch=true;
 var dateEl=document.getElementById("cg2Date"),countEl=document.getElementById("cg2Count"),slider=document.getElementById("cg2Slider"),feed=document.getElementById("cg2Feed");
 slider.max=LAST;slider.value=LAST;
@@ -225,14 +282,14 @@ EVENTS.forEach(function(ev){var d=document.createElement("div");d.className="cg2
 function halo(n){var c=document.createElementNS(NS,"circle");c.setAttribute("cx",n.x);c.setAttribute("cy",n.y);c.setAttribute("r",R(n));c.setAttribute("fill","none");c.setAttribute("stroke",CUR[n.cluster]||"#888");c.setAttribute("stroke-width","2");gH.appendChild(c);var r0=R(n),t0=null;
  function anim(ts){if(!t0)t0=ts;var p=(ts-t0)/600;if(p>=1){c.remove();return;}c.setAttribute("r",r0+p*26);c.setAttribute("opacity",1-p);requestAnimationFrame(anim);}requestAnimationFrame(anim);}
 function setDay(d,animate){var prev=cur;cur=d;slider.value=d;dateEl.textContent=DATES[d];
- var cnt=0;NODES.forEach(function(n){var born=n.day<=d;if(born)cnt++;var hide=!born||(n.archived&&!showArch);n.el.classList.toggle("unborn",!born);n.el.style.display=hide?"none":"";if(animate&&born&&n.day>prev)halo(n);});
+ var cnt=0;NODES.forEach(function(n){var born=n.day<=d;if(born)cnt++;var hide=!born||(n.archived&&!showArch);n.el.classList.toggle("unborn",!born);n.el.style.display=hide?"none":"";if(animate&&!RM&&born&&n.day>prev)halo(n);});
  EDGES.forEach(function(e){var vis=e.day<=d&&e.na.day<=d&&e.nb.day<=d;e.el.classList.toggle("unborn",!vis);e.el.style.display=(vis&&!((e.na.archived||e.nb.archived)&&!showArch))?"":"none";});
  countEl.textContent=cnt;
  EVENTS.forEach(function(ev){ev.el.classList.toggle("past",ev.day<d);ev.el.classList.toggle("now",ev.day===d);});}
 slider.addEventListener("input",function(){stopPlay();setDay(parseInt(slider.value,10),false);});
 var timer=null;
 function stopPlay(){if(timer){clearInterval(timer);timer=null;document.getElementById("cg2Play").textContent="▶";}}
-document.getElementById("cg2Play").addEventListener("click",function(){stopPlay();setDay(0,false);var b=document.getElementById("cg2Play");b.textContent="■";timer=setInterval(function(){if(cur>=LAST){stopPlay();return;}setDay(cur+1,true);},750);});
+document.getElementById("cg2Play").addEventListener("click",function(){stopPlay();if(RM){setDay(LAST,false);return;}setDay(0,false);var b=document.getElementById("cg2Play");b.textContent="■";timer=setInterval(function(){if(cur>=LAST){stopPlay();return;}setDay(cur+1,true);},750);});
 document.getElementById("cg2Arch").addEventListener("change",function(ev){showArch=ev.target.checked;setDay(cur,false);});
 var detail=document.getElementById("cg2Detail");
 function select(n){NODES.forEach(function(x){x.el.classList.remove("sel","dim");});EDGES.forEach(function(e){e.el.classList.remove("dim");});

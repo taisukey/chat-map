@@ -113,6 +113,45 @@ function zoomAt(cx,cy,f){var nw=Math.min(W,Math.max(W/6,VB.w*f)),s=nw/VB.w;VB.x=
 if(zinB){zinB.addEventListener("click",function(){zoomAt(VB.x+VB.w/2,VB.y+vbH()/2,0.8);});zoutB.addEventListener("click",function(){zoomAt(VB.x+VB.w/2,VB.y+vbH()/2,1.25);});}
 svg.addEventListener("wheel",function(ev){ev.preventDefault();var r=svg.getBoundingClientRect();zoomAt(VB.x+(ev.clientX-r.left)*VB.w/r.width,VB.y+(ev.clientY-r.top)*vbH()/r.height,ev.deltaY>0?1.12:0.89);},{passive:false});
 var pan=null,panMoved=false;
+/* Pointer Events bridge for browsers without them (Safari before iOS 13,
+   older Android): translates touch and mouse input into the pointer
+   events the handlers below already use. Inert where PointerEvent
+   exists. A vertical swipe starting on the background yields to page
+   scroll; a touch on a node claims its gesture at once. */
+(function(){
+if(window.PointerEvent)return;
+if(window.Element&&!Element.prototype.setPointerCapture){Element.prototype.setPointerCapture=function(){};Element.prototype.releasePointerCapture=function(){};}
+function fire(target,type,x,y,id){var ev=document.createEvent("Event");ev.initEvent(type,true,true);ev.clientX=x;ev.clientY=y;ev.pointerId=id;target.dispatchEvent(ev);}
+function isNode(t){while(t&&t!==svg){if(t.getAttribute&&(" "+(t.getAttribute("class")||"")+" ").indexOf(" node ")>=0)return true;t=t.parentNode;}return false;}
+var track=null;
+document.addEventListener("touchstart",function(e){
+ if(track)return;var t=e.changedTouches[0];if(!t||!svg.contains(t.target))return;
+ track={id:t.identifier,target:t.target,x:t.clientX,y:t.clientY,claimed:false};
+ if(isNode(t.target)){e.preventDefault();fire(t.target,"pointerdown",t.clientX,t.clientY,t.identifier);track.claimed=true;}
+},{passive:false});
+document.addEventListener("touchmove",function(e){
+ if(!track)return;var t=null,i;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
+ if(!t)return;
+ if(!track.claimed){
+  var dx=t.clientX-track.x,dy=t.clientY-track.y;
+  if(Math.abs(dx)+Math.abs(dy)<8)return;
+  if(Math.abs(dy)>Math.abs(dx)){track=null;return;}
+  track.claimed=true;fire(track.target,"pointerdown",track.x,track.y,track.id);
+ }
+ e.preventDefault();fire(track.target,"pointermove",t.clientX,t.clientY,track.id);
+},{passive:false});
+function tend(e){
+ if(!track)return;var t=null,i;for(i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===track.id)t=e.changedTouches[i];
+ if(!t)return;
+ if(!track.claimed)fire(track.target,"pointerdown",t.clientX,t.clientY,track.id);
+ fire(track.target,"pointerup",t.clientX,t.clientY,track.id);track=null;
+}
+document.addEventListener("touchend",tend);document.addEventListener("touchcancel",tend);
+var mtrack=null;
+document.addEventListener("mousedown",function(e){if(mtrack||!svg.contains(e.target))return;mtrack={target:e.target};fire(e.target,"pointerdown",e.clientX,e.clientY,"mouse");});
+document.addEventListener("mousemove",function(e){if(mtrack)fire(mtrack.target,"pointermove",e.clientX,e.clientY,"mouse");});
+document.addEventListener("mouseup",function(e){if(mtrack){fire(mtrack.target,"pointerup",e.clientX,e.clientY,"mouse");mtrack=null;}});
+})();
 svg.addEventListener("pointerdown",function(ev){if(drag)return;pan={x:ev.clientX,y:ev.clientY,vx:VB.x,vy:VB.y};panMoved=false;});
 applyVB();
 NODES.forEach(function(n,i){var ang=i/Math.max(1,NODES.length)*Math.PI*2;n.x=W/2+Math.cos(ang)*195;n.y=H/2+Math.sin(ang)*150;n.vx=0;n.vy=0;byId[n.id]=n;deg[n.id]=0;});
