@@ -356,6 +356,33 @@ def check_scrub(denylist):
     return "no scrub terms found"
 
 
+def check_kit_identity():
+    """The zoom kit and the pointer bridge are one shared kit pasted into
+    all three templates; they must stay byte-identical so a fix lands
+    everywhere or nowhere."""
+    def block(lines, start, end):
+        i = next(i for i, line in enumerate(lines) if line.startswith(start))
+        j = next(j for j in range(i, len(lines)) if lines[j].startswith(end))
+        return "\n".join(lines[i:j])
+
+    kits = []
+    for version in ("v1", "v2", "v2.1"):
+        lines = template(version).split("\n")
+        kits.append((
+            block(lines, "var VB=", "/* Pointer Events bridge"),
+            block(lines, "/* Pointer Events bridge",
+                  'svg.addEventListener("pointerdown"'),
+            tuple(line for line in lines
+                  if line.startswith(".cg2-stage") or line.startswith(".cg2-zoom")),
+            tuple(line for line in lines
+                  if "cg2ZoomIn" in line and "<button" in line),
+        ))
+    require(kits[0] == kits[1] == kits[2],
+            "shared kit (zoom JS / bridge / zoom CSS / zoom buttons) "
+            "diverged between templates")
+    return "zoom kit + pointer bridge byte-identical in v1 / v2 / v2.1"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, help="validate an external CM_DATA JSON file")
@@ -421,6 +448,7 @@ def main():
             check(f"fixture {rule}", check_fixture, rule, current_allowed)
         check("README relative targets", check_readme)
         check("SKILL YAML frontmatter", check_frontmatter)
+        check("shared kit identity", check_kit_identity)
 
     if args.data is None or args.denylist is not None:
         check("repository scrub", check_scrub, args.denylist)
