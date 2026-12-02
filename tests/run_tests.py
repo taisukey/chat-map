@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 
@@ -383,6 +385,23 @@ def check_kit_identity():
     return "zoom kit + pointer bridge byte-identical in v1 / v2 / v2.1"
 
 
+def check_smoke():
+    """Run the templates' real scripts in jsdom (tests/smoke.js).
+    Skips cleanly when node or jsdom is unavailable."""
+    node = shutil.which("node")
+    if node is None:
+        return "skipped (node not installed)"
+    proc = subprocess.run(
+        [node, str(ROOT / "tests" / "smoke.js")],
+        capture_output=True, text=True, timeout=120, cwd=ROOT)
+    out = (proc.stdout or "").strip()
+    if out.startswith("SKIP"):
+        return "skipped (jsdom not installed)"
+    require(proc.returncode == 0,
+            "smoke.js failed: " + " / ".join((out + proc.stderr).splitlines()[-3:]))
+    return "templates execute clean in jsdom (tests/smoke.js)"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, help="validate an external CM_DATA JSON file")
@@ -449,6 +468,7 @@ def main():
         check("README relative targets", check_readme)
         check("SKILL YAML frontmatter", check_frontmatter)
         check("shared kit identity", check_kit_identity)
+        check("executable smoke (jsdom)", check_smoke)
 
     if args.data is None or args.denylist is not None:
         check("repository scrub", check_scrub, args.denylist)
