@@ -6,6 +6,8 @@
      HTML widget. Node: {id,label,cluster,day,archived?,role}
      Edge: {a,b,t:"branch"|"hov"|"cron"|"rel",day,note}
      Event: {day,text}  -- day is an index into DATA.dates -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 .cg2-wrap{box-sizing:border-box;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:var(--hatch-widget-text);max-width:760px;margin:0 auto}
 .cg2-wrap *{box-sizing:border-box}
@@ -56,6 +58,18 @@
 .cg2-transport{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:12px;background:var(--hatch-widget-surface);border:1px solid var(--hatch-widget-border);border-radius:999px;padding:6px 14px 6px 8px;opacity:.97}
 .cg2-transport .cg2-slider{flex:1;min-width:0}
 .cg2-zoom button:disabled{opacity:.35;cursor:default}
+
+/* --- narrow screens (mobile) --- */
+@media (max-width: 640px){
+  .cg2-wrap{max-width:none;margin:0;padding:0 6px}
+  .cg2-bar{gap:6px}
+  .cmx-row{gap:6px}
+  .cg2-feed{font-size:12.5px}
+  .cg2-detail{font-size:13px}
+  .cg2-zoom button{min-width:34px;min-height:34px}
+  .cg2-transport{left:6px;right:6px;bottom:6px}
+  #cmxSearchRow input{font-size:16px}
+}
 </style>
 <div class="cg2-wrap">
   <div class="cg2-bar">
@@ -169,6 +183,7 @@ document.addEventListener("mouseup",function(e){if(mtrack){fire(mtrack.target,"p
 })();
 svg.addEventListener("pointerdown",function(ev){if(drag)return;pan={x:ev.clientX,y:ev.clientY,vx:VB.x,vy:VB.y};panMoved=false;});
 applyVB();
+if(window.matchMedia&&matchMedia("(max-width: 640px)").matches){VB.w=460;VB.x=(W-VB.w)/2;VB.y=(H-VB.w*H/W)/2;applyVB();}
 NODES.forEach(function(n,i){var ang=i/Math.max(1,NODES.length)*Math.PI*2;n.x=W/2+Math.cos(ang)*195;n.y=H/2+Math.sin(ang)*150;n.vx=0;n.vy=0;byId[n.id]=n;deg[n.id]=0;});
 EDGES.forEach(function(e){deg[e.a]++;deg[e.b]++;e.na=byId[e.a];e.nb=byId[e.b];});
 function R(n){return 13+Math.min(10,deg[n.id]*1.4);}
@@ -219,5 +234,6 @@ function select(n){NODES.forEach(function(x){x.el.classList.remove("sel","dim");
 setDay(LAST,false);
 })();
 </script>
+
 
 </body></html>
