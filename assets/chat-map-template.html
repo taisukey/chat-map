@@ -216,7 +216,7 @@ svg.addEventListener("click",function(){if(panMoved){panMoved=false;return;}sele
 var LAST=DATES.length-1,cur=LAST,showArch=true;
 var dateEl=document.getElementById("cg2Date"),countEl=document.getElementById("cg2Count"),slider=document.getElementById("cg2Slider"),feed=document.getElementById("cg2Feed");
 slider.max=LAST;slider.value=LAST;
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 EVENTS.forEach(function(ev){var d=document.createElement("div");d.className="cg2-ev";d.innerHTML='<span class="d">'+DATES[ev.day]+"</span><span>"+esc(ev.text)+"</span>";feed.appendChild(d);ev.el=d;});
 function halo(n){var c=document.createElementNS(NS,"circle");c.setAttribute("cx",n.x);c.setAttribute("cy",n.y);c.setAttribute("r",R(n));c.setAttribute("fill","none");c.setAttribute("stroke",COLORS[n.cluster]||"#888");c.setAttribute("stroke-width","2");gH.appendChild(c);var r0=R(n),t0=null;
  function anim(ts){if(!t0)t0=ts;var p=(ts-t0)/600;if(p>=1){c.remove();return;}c.setAttribute("r",r0+p*26);c.setAttribute("opacity",1-p);requestAnimationFrame(anim);}requestAnimationFrame(anim);}

@@ -318,7 +318,7 @@ var dateEl=document.getElementById("cg2Date"),countEl=document.getElementById("c
 slider.max=LAST;slider.value=LAST;
 var NBY={};NODES.forEach(function(n){NBY[n.id]=n;});
 function vaultName(){var ua=navigator.userAgent;var ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);return (ios&&DATA.vaultIOS)?DATA.vaultIOS:DATA.vault;}function noteURL(n){if(!n||!DATA.vault)return null;if(window.self!==window.top||window.hatchWidget)return null;var p=n.note||((DATA.notesDir?DATA.notesDir+"/":"")+DATES[n.day]+" "+n.label+".md");return "obsidian://open?vault="+encodeURIComponent(vaultName())+"&file="+encodeURIComponent(p);}
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 EVENTS.forEach(function(ev){var d=document.createElement("div");d.className="cg2-ev";var u=ev.node?noteURL(NBY[ev.node]):null;var txt=u?'<a class="cmx-link" href="'+u+'">'+esc(ev.text)+' <span class="cmx-ext">↗</span></a>':esc(ev.text);d.innerHTML='<span class="d">'+DATES[ev.day]+"</span><span>"+txt+"</span>";feed.appendChild(d);ev.el=d;});
 function halo(n){var c=document.createElementNS(NS,"circle");c.setAttribute("cx",n.x);c.setAttribute("cy",n.y);c.setAttribute("r",R(n));c.setAttribute("fill","none");c.setAttribute("stroke",CUR[n.cluster]||"#888");c.setAttribute("stroke-width","2");gH.appendChild(c);var r0=R(n),t0=null;
  function anim(ts){if(!t0)t0=ts;var p=(ts-t0)/600;if(p>=1){c.remove();return;}c.setAttribute("r",r0+p*26);c.setAttribute("opacity",1-p);requestAnimationFrame(anim);}requestAnimationFrame(anim);}
@@ -378,7 +378,7 @@ var TNAME={branch:"Branch",hov:"Handover",cron:"Recurring",rel:"Related"};
 var byId={};NODES.forEach(function(n){byId[n.id]=n;});
 document.getElementById("cmcN").textContent=NODES.length+" chats";
 document.getElementById("cmcR").textContent=DATES[0]+" 〜 "+DATES[DATES.length-1];
-function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 var secs=document.getElementById("cmcSecs");
 var cardsById=new Map(),cardHit,cardHitTimer;
 CL.forEach(function(c){
@@ -432,7 +432,7 @@ var DATES=DATA.dates,NODES=DATA.nodes,EDGES=DATA.edges;
 var CL=[["hub","Origin"],["env","Devices & environment"],["mono","Making"],["ops","Daily life & ops"]];
 var TNAME={branch:"Branch",hov:"Handover",cron:"Recurring",rel:"Related"};
 var byId={};NODES.forEach(function(n){byId[n.id]=n;});
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 var tree=document.getElementById("cmtTree"),detail=document.getElementById("cmtDetail");
 document.getElementById("cmtCount").textContent=NODES.length+" chats / "+CL.length+" clusters";
 var folders=[],rowsById=new Map();
